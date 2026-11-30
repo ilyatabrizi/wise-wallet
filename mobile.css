@@ -52,10 +52,10 @@ html.face-pending #launch-cover,html.wallet-opening #launch-cover{
  background:var(--art,linear-gradient(135deg,#9aec72,#8457be 38%,#d53290)) center top/100% auto no-repeat;
  background-color:#b14798;transform-origin:50% 0
 }
-html.wallet-departing #launch-cover{animation:launch-crossfade .82s linear both}
-.wallet-departing .launch-tail{animation:launch-tail-rise .82s cubic-bezier(.27,.16,.51,.81) both}
-.wallet-departing .launch-ribbon{animation:launch-ribbon-rise .82s cubic-bezier(.44,.08,.59,.97) both}
-.wallet-departing .launch-mark{animation:launch-mark-out .82s linear both}
+html.wallet-departing #launch-cover{animation:launch-crossfade .62s linear both}
+.wallet-departing .launch-tail{animation:launch-tail-rise .62s cubic-bezier(.27,.16,.51,.81) both}
+.wallet-departing .launch-ribbon{animation:launch-ribbon-rise .62s cubic-bezier(.44,.08,.59,.97) both}
+.wallet-departing .launch-mark{animation:launch-mark-out .62s linear both}
 @keyframes launch-tail-rise{0%{transform:translate3d(-50%,0,0)}64%,100%{transform:translate3d(-50%,-60dvh,0)}}
 @keyframes launch-ribbon-rise{0%,8%{transform:translate3d(-50%,5dvh,0) scaleX(1)}100%{transform:translate3d(-50%,-116dvh,0) scaleX(1.32)}}
 @keyframes launch-mark-out{0%,52%{opacity:1}65%,100%{opacity:0}}
@@ -64,14 +64,9 @@ html.wallet-departing #launch-cover{animation:launch-crossfade .82s linear both}
  position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);
  width:min(calc(100% - 32px),534px);height:3px;border-radius:10px;overflow:hidden;background:#dededb;pointer-events:none
 }
-.wallet-load-track{background:#ebede8;animation:track-in .09s ease-out both}
-.wallet-load-track i{display:block;height:100%;width:100%;transform-origin:left;border-radius:inherit;
- background:linear-gradient(90deg,#284e1e,#6ba746 75%,#477335);will-change:transform;
- animation:wallet-progress var(--load-time) linear both}
-.wallet-load-track.track-done{animation:track-out .14s ease-in both}
-@keyframes track-in{from{opacity:0}to{opacity:1}}
-@keyframes track-out{to{opacity:0}}
-.page-waiting{opacity:0;pointer-events:none}
+.wallet-load-track{background:#ebede8;animation:wallet-indicator .30s ease-out both}
+.wallet-load-track i{display:block;height:100%;border-radius:inherit;transform-origin:left;background:#4b7537;animation:wallet-progress .22s cubic-bezier(.22,.7,.13,1) both}
+@keyframes wallet-indicator{0%{opacity:0}18%,65%{opacity:1}100%{opacity:0}}
 .v-account .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 53px);z-index:1}
 .vsticky{display:flex;align-items:center;gap:2px;font-size:15px;pointer-events:none}
 .vsticky .vbranddot,.vsticky .vflag{display:grid;place-items:center;width:20px;height:20px;border-radius:50%}
@@ -85,8 +80,8 @@ html.wallet-departing #launch-cover{animation:launch-crossfade .82s linear both}
 .vdock.dock-moving button{position:relative;z-index:1}.vdock.dock-moving [aria-current]{background:transparent}
 .vselection{position:absolute;top:3px;bottom:3px;background:#b8b8b26b;border-radius:50px;pointer-events:none}
 .page-appearing{animation:wallet-reveal .16s ease-out both}
-@keyframes wallet-progress{0%{transform:scaleX(0)}18%{transform:scaleX(.075)}55%{transform:scaleX(.53)}85%{transform:scaleX(.91)}100%{transform:scaleX(1)}}
-@keyframes wallet-reveal{from{opacity:0}to{opacity:1}}
+@keyframes wallet-progress{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+@keyframes wallet-reveal{from{opacity:.65}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.personal *,.wallet-opening *{scroll-behavior:auto!important}.personal :is(.vsurface,.vavatar,.vchip,.vbubble,.vround,.vdock button){transition:none}.page-appearing{animation:none}}
 
 .amount-preview{display:block;min-height:1.4em;color:var(--quiet,#555);font-variant-numeric:tabular-nums}.amount-preview:empty{display:none}
@@ -95,3 +90,65 @@ html.wallet-departing #launch-cover{animation:launch-crossfade .82s linear both}
 html.face-pending #app{visibility:hidden}
 html.face-pending #launch-cover,html.face-pending .launch-mark{animation:none;opacity:1}
 html.face-pending :is(.launch-tail,.launch-ribbon){display:none}
+
+
+.personal nav:not(.vdock){
+ width:min(90%,500px);padding:3px;gap:0;bottom:max(9px,env(safe-area-inset-bottom));
+ background:#f5f4f0ee;color:#10120f;border:1px solid #d2d3ca;border-radius:40px;
+ -webkit-backdrop-filter:blur(17px);backdrop-filter:blur(17px);box-shadow:0 3px 16px #32362b14
+}
+.personal nav:not(.vdock) button{min-height:55px;border-radius:36px;font-weight:640}
+.personal nav:not(.vdock) button.active{background:#e0e1db;color:#173207}
+.personal nav:not(.vdock) svg{display:block;width:21px;height:21px;margin:0 auto}
+.personal #app>.sectionhead{margin-top:24px;border-bottom:1px solid var(--line)}
+.personal .line{gap:12px;min-height:54px}
+.personal #app>.line .amount{color:#354332;flex-shrink:0;max-width:46%}
+.personal .stats .stat{min-width:min(122px,100%);padding:14px;border:0;background:#eef1ea;border-radius:16px}
+.personal .stats .stat b,.personal .vtx strong,.amount-preview{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.personal .vholder,.personal .vmain b{overflow-wrap:anywhere}
+.personal #vresults>small{display:block;margin-top:17px}
+.personal .vfilters .vchip,.personal .vseg button{min-height:44px}
+.personal .vdots{height:44px}
+.personal .vdots button{width:44px;height:44px}
+.vbalance .vbubble,.vfilters .vchip,.vactions .vchip{position:relative}
+.vbalance .vbubble:after,.vfilters .vchip:after,.vactions .vchip:after{content:"";position:absolute;inset:min(0px,calc((100% - 44px)/2)) -1px}
+.personal .vschedule>.vbubble,.personal .vexplore>.vbubble:first-child{min-width:34px;min-height:34px}
+.personal .vtitlebar b,.personal .vsticky{transition:opacity .14s ease-out}
+html:has(dialog[open]){overflow:hidden}
+dialog[open]{overscroll-behavior:contain;scroll-padding-block:60px 20px}
+dialog header{position:sticky;top:-1px;z-index:1;background:var(--paper);padding-block:3px}
+dialog input:focus-visible,dialog select:focus-visible{outline-offset:0}
+dialog .primary:disabled{opacity:.65}
+dialog #error:empty{margin:0}
+.vscreen .vbalance strong,.vtx strong{font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:wallet-sheet-in .20s cubic-bezier(.2,.72,.25,1)}
+ dialog[open]::backdrop{animation:wallet-scrim-in .16s ease-out}
+ @keyframes wallet-sheet-in{from{transform:translateY(26px);opacity:.4}to{transform:translateY(0);opacity:1}}
+ @keyframes wallet-scrim-in{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ .personal .vtitlebar b,.personal .vsticky{transition:none}
+ .personal :is(.vsurface,.vavatar,.vchip,.vbubble,.vround,.vdock button):active{transform:none}
+}
+
+.balance-setting{
+ position:relative;width:100%;display:grid;gap:4px;text-align:left;border-radius:20px;
+ padding:18px 44px 18px 18px;background:#e6f5dc;color:#183508
+}
+.balance-setting span{font-size:14px;font-weight:600}
+.balance-setting strong{font-size:clamp(27px,7.6vw,39px);letter-spacing:-.045em;line-height:1.14;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.balance-setting svg{position:absolute;right:15px;top:calc(50% - 9px);width:18px;height:18px}
+.settings-group{margin:24px 0}
+.settings-group .sectionhead{gap:8px;margin-bottom:8px}
+.settings-group .sectionhead h2{margin:0}
+.settings-rows{border-radius:16px;background:#f2f3ef;padding:0 14px}
+.settings-rows .line{align-items:center;min-height:56px}
+.settings-rows .line div{flex:1}
+.settings-rows .amount{max-width:46%}
+.settings-rows .panel{margin:0;background:transparent;border:0}
+.settings-rows>.sub,.settings-rows>.empty{padding:14px 0}
+#sheet .handle,.vmodal .handle{touch-action:none;position:relative;cursor:grab}
+#sheet .handle:before,.vmodal .handle:before{content:"";position:absolute;inset:-11px -25px}
+dialog.sheet-dragging{animation:none;cursor:grabbing}
+#sheet header button,.vmodal header button{border-radius:50%;background:#edeee9;color:#233021;line-height:1}

@@ -1,6 +1,6 @@
 const planRates={EUR:1,USD:1.08,AED:3.97};
 function optionsDialog(title,body,items=[]){
- const dialog=document.createElement('dialog');dialog.className='vmodal';
+ const dialog=document.createElement('dialog');dialog.className='vmodal';dialog.setAttribute('aria-label',title);
  dialog.innerHTML='<div class="handle"></div><header><h2>'+esc(title)+'</h2><button aria-label="Close" data-close>×</button></header>'+(body?'<p>'+esc(body)+'</p>':'')+items.map(([id,label])=>vRow(id,'right',label)).join('');
  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
  dialog.addEventListener('click',e=>{if(e.target.closest('[data-v]'))dialog.close()});
@@ -9,7 +9,9 @@ function optionsDialog(title,body,items=[]){
 function extraSettings(){
  const people=(wallet.recipients||[]).map(r=>row(r.name,r.kind,'›','recipients/'+r.id)).join('');
  const actions=(wallet.plans||[]).map(r=>row(r.name,r.kind+' · '+r.date,money(r.amount),'plans/'+r.id)).join('');
- return '<div class="sectionhead"><h2>Accounts & card</h2></div>'+row('Account label',wallet.referenceLabel||'Main account','›','reference')+row('Card label',wallet.cardLabel||wallet.name,'›','label')+row('Card status',wallet.frozen?'Frozen':'Active','›','freeze')+['AED','USD'].map(u=>row(u+' balance','Local sample balance',number(unitCash(u)),'unitBalance/'+u)).join('')+((wallet.hiddenPromos||[]).length?control('restore','Restore dismissed Home tiles','smallBtn'):'')+'<div class="sectionhead"><h2>Recipients</h2>'+btn('Add recipient','recipients/new','smallBtn')+'</div>'+people+'<div class="sectionhead"><h2>Payment plans</h2>'+btn('Add plan','plans/new','smallBtn')+'</div>'+actions;
+ const restore=(wallet.hiddenPromos||[]).length?control('restore','Restore dismissed Home tiles','smallBtn'):'';
+ return restore+settingsGroup('Recipients',people,btn('Add recipient','recipients/new','smallBtn'))
+  +settingsGroup('Payment plans',actions,btn('Add plan','plans/new','smallBtn'));
 }
 function extraFields(action,id,r){
  const unit=id||'EUR';
@@ -66,12 +68,13 @@ function goVideo(raw){
  if(action==='cardFromHome'){viewState.cardFromHome=true;viewState.qr=false;goLook('cards');return}
  if(['home','cards','recipients','payments'].includes(action)){
   if(action==='cards'){viewState.qr=false;viewState.cardFromHome=false}
-  if(action==='home')viewState.homeSlide=0;
+  if(action==='home'&&customPage==='home')viewState.homeSlide=0;
   goLook(action);return;
  }
- if(action==='unit'){viewState.accountUnit=id;viewState.accountTab='Transactions';goLook('account');return}
+ if(action==='accountBack'){goLook(viewState.accountFrom);return}
+ if(action==='unit'){if(customPage!=='account')viewState.accountFrom=customPage;viewState.accountUnit=id;viewState.accountTab='Transactions';goLook('account');return}
  if(action==='accountTab'){viewState.accountTab=id;render();return}
- if(action==='slide'){const c=$('.vaccounts');c.scrollTo({left:id==='1'?c.children[1].offsetLeft-c.children[0].offsetLeft:0,behavior:'smooth'});return}
+ if(action==='slide'){const c=$('.vaccounts');c.scrollTo({left:id==='1'?c.children[1].offsetLeft-c.children[0].offsetLeft:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
  if(action==='search'){viewState.searchOpen=!viewState.searchOpen;viewState.search='';render();$('#vsearch')?.focus();return}
  if(action==='scope'){viewState.recipientScope=id;render();return}
  if(action==='qr'||action==='cardface'){if(action==='cardface'&&!viewState.qr){edit('details');return}viewState.qr=action==='qr';render();return}
@@ -89,7 +92,7 @@ function goVideo(raw){
  if(action==='quoteSend'){
   const euros=Number(document.querySelector('[data-calc]')?.value);
   if(!Number.isFinite(euros)||euros<=.83){optionsDialog('Transfer calculator','Enter an amount above the example fee of €0.83.');return}
-  recordFlow('Expense','Record a simulated transfer');form.elements.amount.value=euros.toFixed(2);form.elements.name.value='Transfer to CAD';return;
+  recordFlow('Expense','Record a simulated transfer');form.elements.amount.value=euros.toFixed(2);form.elements.name.value='Transfer to CAD';previewAmount();return;
  }
  const choices={
  returns:['Your returns','Track example investments and set your own savings goals.',[['wealth','View investments and goals']]],

@@ -1,7 +1,7 @@
 const walletMotion = (() => {
  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
  let stopTransition = () => {};
- const tabTimes = {home:220, cards:320, recipients:1160, payments:250};
+ let appliedTheme;
  function clear(){stopTransition();stopTransition=()=>{}}
  function updateThemeColor(){
   const classes=document.documentElement.classList;
@@ -14,6 +14,8 @@ const walletMotion = (() => {
   updateThemeColor();
  }
  function assets(theme){
+  if(theme===appliedTheme)return;
+  appliedTheme=theme;
   const root=document.documentElement;
   if(theme?.film?.launchMark)root.style.setProperty('--wallet-mark','url("'+theme.film.launchMark+'")');
   else root.style.removeProperty('--wallet-mark');
@@ -24,7 +26,7 @@ const walletMotion = (() => {
    if(src)cover.querySelector(selector).style.setProperty('--art','url("'+src+'")');
   }
  }
- async function launch(activation,startTime=0){
+ async function launch(activation,afterUnlock=false){
   const root=document.documentElement, cover=document.getElementById('launch-cover');
   if(!cover||!root.classList.contains('wallet-opening')){await activation;return}
   let ended=false, timer;
@@ -49,11 +51,13 @@ const walletMotion = (() => {
   document.querySelector('meta[name=theme-color]').content='#94ed67';
   timer=setTimeout(finish,6500);
   if(reduced.matches){await activation;finish();return}
-  await Promise.all([activation,document.fonts.ready,new Promise(resolve=>setTimeout(resolve,Math.max(0,1350-(performance.now()-startTime))))]);
+  await Promise.all([activation,document.fonts.ready,new Promise(resolve=>setTimeout(resolve,afterUnlock?0:Math.max(0,480-performance.now())))]);
+  // Paint the stationary mark before WebKit starts the ribbon on a fast launch.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(ended)return;
   root.classList.add('wallet-departing');
   cover.onanimationend=event=>{if(event.target===cover)finish()};
-  clearTimeout(timer);timer=setTimeout(finish,1020);
+  clearTimeout(timer);timer=setTimeout(finish,1600);
  }
  function transition(from,to,style,outgoing,oldScroll){
   clear();
@@ -85,24 +89,18 @@ const walletMotion = (() => {
    const settle=()=>{marker.remove();dock.classList.remove('dock-moving')};
    marker.animate([{transform:'translateX('+(previous.offsetLeft-selected.offsetLeft)+'px)'},{transform:'translateX(0)'}],{duration:225,easing:'cubic-bezier(.22,.7,.13,1)'}).finished.then(settle,settle);
   }
-  const track=document.createElement('div');track.className='wallet-load-track';
-  track.setAttribute('role','status');track.setAttribute('aria-label','Loading '+to);
+  // Tab content is already local. Keep it interactive while the indicator settles.
+  const track=document.createElement('div');
+  track.className='wallet-load-track';
+  track.setAttribute('aria-hidden','true');
   track.innerHTML='<i></i>';
   page.before(track);
-  const delay=tabTimes[to]??260;
-  track.style.setProperty('--load-time',delay+'ms');
-  page.classList.add('page-waiting');page.setAttribute('aria-busy','true');page.inert=true;
-  // Let Safari commit the blank loading surface before starting its timings.
-  let done,reveal;
-  const frame=requestAnimationFrame(()=>{
-   reveal=setTimeout(()=>{
-   page.inert=false;page.removeAttribute('aria-busy');page.classList.replace('page-waiting','page-appearing');track.classList.add('track-done');
-  },delay);
-  done=setTimeout(()=>{track.remove();page.classList.remove('page-appearing')},delay+180);
-  });
-  stopTransition=()=>{
-   cancelAnimationFrame(frame);clearTimeout(reveal);clearTimeout(done);track.remove();page.inert=false;page.removeAttribute('aria-busy');page.classList.remove('page-waiting','page-appearing');
-  };
+  page.classList.add('page-appearing');
+  const finish=()=>{track.remove();page.classList.remove('page-appearing')};
+  const timeout=setTimeout(finish,400);
+  track.onanimationend=event=>{if(event.target===track)finish()};
+  stopTransition=()=>{clearTimeout(timeout);finish()};
+
  }
  reduced.addEventListener('change',()=>{if(reduced.matches)clear()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
@@ -131,3 +129,36 @@ document.addEventListener('touchend',event=>{
 },{passive:false});
 document.addEventListener('touchcancel',()=>{lastTap=null},{passive:true});
 document.addEventListener('wheel',event=>{if(event.ctrlKey)preventZoom(event)},{passive:false});
+
+
+// The sheet handle owns the drag so scrolling a form never dismisses it.
+let sheetDrag=null;
+document.addEventListener('pointerdown',event=>{
+ const handle=event.target.closest('dialog[open] .handle');
+ if(!handle||!event.isPrimary||event.button!==0)return;
+ const dialog=handle.closest('dialog');
+ sheetDrag={dialog,id:event.pointerId,start:event.clientY};
+ handle.setPointerCapture(event.pointerId);
+ dialog.classList.add('sheet-dragging');
+});
+document.addEventListener('pointermove',event=>{
+ if(!sheetDrag||sheetDrag.id!==event.pointerId)return;
+ const distance=Math.max(0,event.clientY-sheetDrag.start);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sheetDrag.dialog.style.transform='translateY('+distance+'px)';
+});
+function releaseSheet(event){
+ if(!sheetDrag||sheetDrag.id!==event.pointerId)return;
+ const {dialog,start}=sheetDrag;
+ sheetDrag=null;
+ const offset=dialog.style.transform;
+ dialog.style.transform='';
+ dialog.classList.remove('sheet-dragging');
+ if(!dialog.open)return;
+ if(event.type==='pointerup'&&event.clientY-start>=60&&!busy){dialog.close();return}
+ if(offset&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  dialog.animate([{transform:offset},{transform:'none'}],{duration:140,easing:'ease-out'});
+ }
+}
+document.addEventListener('pointerup',releaseSheet);
+document.addEventListener('pointercancel',releaseSheet);
+document.addEventListener('lostpointercapture',releaseSheet);
