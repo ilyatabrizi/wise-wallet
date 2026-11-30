@@ -17,14 +17,15 @@ const control=(action,label,cls='',name='')=>'<button type="button" class="'+cls
 const bubble=(action,k,label)=>control(action,svg(k),'vbubble',label);
 const chip=(action,label,kind='')=>control(action,label,'vchip '+kind);
 const actRound=(action,k,label)=>control(action,'<i>'+svg(k)+'</i>'+label,'vround');
-const viewState={qr:false,accountTab:'Transactions',recipientScope:'All',search:'',searchOpen:false,accountUnit:'EUR',planKind:'',homeSlide:0};
+const viewState={qr:false,accountFrom:'home',accountTab:'Transactions',recipientScope:'All',search:'',searchOpen:false,accountUnit:'EUR',planKind:'',homeSlide:0};
 function flag(unit){
  const stars=unit==='EUR'?Array.from({length:12},(_,i)=>'<i style="--turn:'+i*30+'deg"></i>').join(''):'';
  return '<i class="vflag flag-'+unit+'" role="img" aria-label="'+unit+'">'+stars+'</i>';
 }
 const unitCash=unit=>unit==='EUR'?cash():(wallet.currencies?.[unit]||0);
 const homeTotal=()=>cash()+['USD','AED'].reduce((sum,u)=>sum+Math.round(unitCash(u)/planRates[u]),0);
-const number=cents=>(cents/100).toLocaleString('en-IE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const decimalFormat=new Intl.NumberFormat('en-IE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const number=cents=>decimalFormat.format(cents/100);
 const visibleAmount=(value,unit,symbol=false)=>concealed?'••••':symbol?({EUR:'€',USD:'$',AED:''}[unit])+number(value)+(unit==='AED'?' د.إ':''):number(value)+' '+unit;
 const initials=name=>name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
 const film=name=>personal?.film?.[name];
@@ -60,16 +61,19 @@ function cards(){
  const art=film('card')?'<img src="'+film('card')+'" alt="Green Visa card">':'<div class="vlegacycard" role="img" aria-label="Green card"></div>';
  return videoTop(viewState.cardFromHome?bubble('home','left','Back to Home'):chip('travel',svg('travel')+' Travel hub','vsurface'),chip('cardPlus','Card '+svg('plus'),'vgreen'))+'<h1>'+(qr?'Pay with QR code':'Cards')+'</h1><div class="vdeck '+(qr?'showqr':'')+'" aria-label="Card carousel"><button class="vqrslide" data-v="qr" aria-label="Show QR payments">'+svg('qr')+'</button><button class="vcardslide '+(wallet.frozen?'isfrozen':'')+'" data-v="cardface" aria-label="Show card">'+art+(wallet.frozen?'<span>❄ Frozen</span>':'')+'</button></div>'+(qr?'<div class="vcardactions solo">'+actRound('scan','qr','Scan')+'</div><p>Scan to pay with a QR code supporting</p>'+(film('partners')?'<img class="vpartners" alt="Alipay+, DuitNow, PayNow and QR Ph" src="'+film('partners')+'">':'')+'<p class="vgroup">Manage QR payments</p>'+vRow('qrHelp','gear','How does this work?'):'<div class="vholder">'+esc(wallet.cardLabel||wallet.name)+'　•••• '+esc(wallet.last)+'</div><div class="vcardactions">'+actRound('cardCode','pin','Show PIN')+actRound('details','credit','Card details')+actRound('freeze','snow',wallet.frozen?'Unfreeze card':'Freeze card')+'</div>'+control('watch','<b class="vpay"> Pay</b><b>Add to Apple Watch</b>'+svg('right'),'vwatch')+'<button class="vactivate" data-v="activate">'+(film('lock')?'<img src="'+film('lock')+'" alt="">':'')+'<span>Activate your physical card by entering your PIN at a card reader or by using an ATM.</span></button>'+manageCard());
 }
-function recipients(){
+function recipientResults(){
  const all=wallet.recipients||[], filtered=all.filter(r=>(viewState.recipientScope!=='My accounts'||r.kind==='My account')&&r.name.toLowerCase().includes(viewState.search.toLowerCase()));
  const rows=rs=>rs.map(r=>control('person/'+r.id,'<i class="vleading">'+esc(initials(r.name))+'</i><span><b>'+esc(r.name)+'</b><small>'+esc(r.note||r.kind)+'</small></span>'+svg('right'),'vrow')).join('');
- return videoTop(chip('invite','♧ Invite','vsurface'),chip('person/new',svg('plus')+' Add','vgreen')+chip('upload',svg('qr')+' Upload','vsurface'))+'<h1>Recipients</h1><div class="vfilters">'+['All','My accounts'].map(s=>chip('scope/'+s,s,viewState.recipientScope===s?'vselected':'voutline')).join('')+chip('search',svg('search')+' Search','vsearch')+'</div>'+(viewState.searchOpen?'<input id="vsearch" type="search" placeholder="Search recipients" aria-label="Search recipients" value="'+esc(viewState.search)+'">':'')+(filtered.length?'<small>Recents</small>'+rows(filtered.slice(0,3))+'<small>All</small>'+rows(filtered):'<p class="vempty">'+(all.length?'No matching recipients.':'Add a recipient to start your list.')+'</p>');
+ return filtered.length?'<small>Recents</small>'+rows(filtered.slice(0,3))+'<small>All</small>'+rows(filtered):'<p class="vempty">'+(all.length?'No matching recipients.':'Add a recipient to start your list.')+'</p>';
+}
+function recipients(){
+ return videoTop(chip('invite','♧ Invite','vsurface'),chip('person/new',svg('plus')+' Add','vgreen')+chip('upload',svg('qr')+' Upload','vsurface'))+'<h1>Recipients</h1><div class="vfilters">'+['All','My accounts'].map(s=>chip('scope/'+s,s,viewState.recipientScope===s?'vselected':'voutline')).join('')+chip('search',svg('search')+' Search','vsearch')+'</div>'+(viewState.searchOpen?'<input id="vsearch" type="search" placeholder="Search recipients" aria-label="Search recipients" value="'+esc(viewState.search)+'">':'')+'<div id="vresults">'+recipientResults()+'</div>';
 }
 const plans={'Recurring card payments':['credit','Review your recurring card payments.'],'Scheduled transfers':['clock','Set up a transfer to send at a later date.'],'Direct Debits':['payments','Set up and manage regular payments.'],'Payment requests':['down','Create and manage payments you’ve requested.'],'Forward invoices to email':['list','Organise invoices in your wallet.'],'Auto Conversions':['swap','Set a target rate for a conversion.'],'Auto top-ups':['up','Plan a top-up when your account is low.']};
 function payments(){return '<div class="vtitlebar"><b>Payments</b></div><h1>Payments</h1><div class="vactions">'+chip('expense','Send','vgreen')+chip('request','Request')+'</div><div class="vpayments">'+Object.entries(plans).slice(0,5).map(([title,[k,desc]])=>vRow('plan/'+title,k,title,desc)).join('')+'</div><h2>Payment tools</h2><div class="vpayments">'+vRow('wisetag','recipients','Your Wisetag','Your local wallet nickname')+vRow('plan/Payment requests','down','Send via link','Manage practice payment requests.')+Object.entries(plans).slice(5).map(([title,[k,desc]])=>vRow('plan/'+title,k,title,desc)).join('')+'</div><h2>Account details</h2>'+['EUR','USD','AED'].map(u=>control('unit/'+u,flag(u)+'<b>'+({EUR:'Euro',USD:'US Dollar',AED:'United Arab Emirates Dirham'})[u]+'</b>'+svg('right'),'vrow vaccountrow')).join('')}
 function account(){
  const unit=viewState.accountUnit, amt=visibleAmount(unitCash(unit),unit), tx=viewState.accountTab==='Transactions';
- return '<div class="vaccbar">'+videoTop(bubble('home','left','Back to Home')+'<strong class="vsticky"><i class="vbranddot"><i class="vmark"></i></i>'+flag(unit)+unit+'</strong>',bubble('more','more','More options'))+'</div><header class="vacchero"><div><i class="vbranddot"><i class="vmark"></i></i>'+flag(unit)+'<b>Main account / '+unit+'</b></div><h1>'+amt+'</h1>'+chip('accountInfo',svg('bank')+' '+esc(wallet.referenceLabel||'Account details')+' '+svg('right'))+'</header><div class="vseg">'+['Transactions','Options'].map(s=>control('accountTab/'+s,s,viewState.accountTab===s?'on':'')).join('')+'</div>'+(tx?txList(unit):vRow('accountInfo','bank','Account details')+vRow('currencyBalance','credit','Edit balance')+vRow('settings','gear','Wallet settings'));
+ return '<div class="vaccbar">'+videoTop(bubble('accountBack','left','Back to '+({cards:'Cards',payments:'Payments',home:'Home'}[viewState.accountFrom]||'wallet'))+'<strong class="vsticky"><i class="vbranddot"><i class="vmark"></i></i>'+flag(unit)+unit+'</strong>',bubble('more','more','More options'))+'</div><header class="vacchero"><div><i class="vbranddot"><i class="vmark"></i></i>'+flag(unit)+'<b>Main account / '+unit+'</b></div><h1>'+amt+'</h1>'+chip('accountInfo',svg('bank')+' '+esc(wallet.referenceLabel||'Account details')+' '+svg('right'))+'</header><div class="vseg">'+['Transactions','Options'].map(s=>control('accountTab/'+s,s,viewState.accountTab===s?'on':'')).join('')+'</div>'+(tx?txList(unit):vRow('accountInfo','bank','Account details')+vRow('currencyBalance','credit','Edit balance')+vRow('settings','gear','Wallet settings'));
 }
 function renderVideoWallet(){
  if(!personal||tab!=='Wallet')return false;
@@ -82,7 +86,7 @@ function renderVideoWallet(){
  if(viewState.homeSlide)carousel.scrollLeft=carousel.children[1].offsetLeft-carousel.children[0].offsetLeft;
  carousel.onscroll=()=>{viewState.homeSlide=Number(carousel.scrollLeft>carousel.clientWidth*.45);app.querySelectorAll('.vdots button').forEach((b,i)=>b.classList.toggle('on',i===viewState.homeSlide))};
  }
- if(customPage==='account')updateCompact();
+ if(customPage==='account'||customPage==='payments')updateCompact();
  if(previousPositions&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   Array.from(app.querySelector('.vdeck').children).forEach((slide,i)=>{
    const distance=previousPositions[i]-slide.getBoundingClientRect().left;
@@ -129,6 +133,6 @@ document.addEventListener('pointerup',finishDeckDrag);
 document.addEventListener('pointercancel',finishDeckDrag);
 document.addEventListener('input',e=>{
  if(e.target.matches('[data-calc]'))$('#vconverted').textContent=(Math.max(0,(Number(e.target.value)||0)-.83)*1.5611).toLocaleString('en-IE',{minimumFractionDigits:2,maximumFractionDigits:2});
- if(e.target.id==='vsearch'){viewState.search=e.target.value;const pos=e.target.selectionStart;render();const field=$('#vsearch');field.focus();if(pos!==null)field.setSelectionRange(pos,pos)}
+ if(e.target.id==='vsearch'){viewState.search=e.target.value;$('#vresults').innerHTML=recipientResults()}
 });
 

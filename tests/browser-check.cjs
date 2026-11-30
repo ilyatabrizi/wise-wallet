@@ -67,15 +67,24 @@ async function test(engine,base){
  await view('cardCode');await expectText('.notice','0000');await click('.notice button');
  await view('qr');await expectText('.v-cards h1','Pay with QR code');await view('cardface');await expectText('.v-cards h1','Cards');
  await view('recipients');await page.locator('.wallet-load-track').waitFor();
- await view('payments');await view('recipients');await page.locator('.v-recipients[aria-busy=true]').waitFor();
+ await view('payments');
+ const immediate=await page.evaluate(()=>{
+  document.querySelector('nav [data-v="recipients"]').click();
+  const screen=document.querySelector('.v-recipients');
+  return !screen.inert&&getComputedStyle(screen).pointerEvents!=='none'&&!!screen.querySelector('[data-v="person/new"]');
+ });
+ assert(immediate,'New tabs should accept taps immediately');
  await view('person/new');await edit('[name=name]','Test recipient');await save();await view('search');
- await page.locator('#vsearch').fill('Test recipient');await expectText('.v-recipients','Test recipient');
+ await page.locator('#vsearch').evaluate(field=>window.originalSearchField=field);
+ await page.locator('#vsearch').pressSequentially('Test recipient');
+ assert(await page.evaluate(()=>document.activeElement===window.originalSearchField&&document.querySelector('#vsearch')===window.originalSearchField));await expectText('.v-recipients','Test recipient');
  assert.equal(await page.locator('.v-recipients .vrow').count(),2);
  await view('payments');await view('request');await edit('[name=name]','Practice request');await edit('[name=amount]','22.50');await save();
  await view('plan/Payment requests');await expectText('.vmodal','Practice request');await click('.vmodal [data-close]');
+ await view('unit/EUR');await view('accountBack');await page.locator('.v-payments').waitFor();
  await view('home');await view('unit/EUR');await expectText('.vacchero','7,500.37 EUR');await view('convert');
  await edit('[name=amount]','100');await save();await expectText('.vacchero','7,400.37 EUR');
- await view('home');await view('unit/USD');await expectText('.vacchero','108.00 USD');await view('home');
+ await view('accountBack');await view('unit/USD');await expectText('.vacchero','108.00 USD');await view('convert');await edit('[name=amount]','1.11');await expectText('.amount-preview','1.11');assert(!(await page.locator('.amount-preview').innerText()).includes('€'));await click('#close');await view('accountBack');
  await view('hide');await expectText('.vbalance','••••');await view('hide');
  await view('dismiss/schedule');await page.locator('.vschedule').waitFor({state:'hidden'});
  originAvailable=false;await page.reload();await expectText('.vbalance','7,500.37 EUR');

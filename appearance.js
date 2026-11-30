@@ -112,7 +112,7 @@ function personalScreen(){
  return true;
 }
 function message(title,body){
- const d=document.createElement('dialog');d.className='notice';const h=document.createElement('h2'),p=document.createElement('p'),b=document.createElement('button');
+ const d=document.createElement('dialog');d.className='notice';d.setAttribute('aria-label',title);const h=document.createElement('h2'),p=document.createElement('p'),b=document.createElement('button');
  h.textContent=title;p.textContent=body;b.textContent='Done';b.className='primary';d.append(h,p,b);document.body.append(d);b.onclick=()=>d.close();d.onclose=()=>d.remove();d.showModal();
 }
 function recordFlow(kind,title){
@@ -124,14 +124,15 @@ function goLook(a){
  if(['home','cards','account','payments','recipients'].includes(a)){
   const from=tab==='Wallet'?customPage:null;
   const detail=a==='account'||a==='cards'&&viewState.cardFromHome;
-  const style=detail?'forward':from==='account'||from==='cards'&&a==='home'&&viewState.cardFromHome?'back':'tab';
+  const returning=from==='account'||from==='cards'&&a==='home'&&viewState.cardFromHome;
+  const style=returning?'back':detail?'forward':'tab';
   if(from)pageOffsets.set(from,scrollY);
-  const offset=from===a||detail?0:pageOffsets.get(a)||0;
+  const offset=from===a||style==='forward'?0:pageOffsets.get(a)||0;
   const outgoing=style==='tab'?null:app.querySelector(':scope > .vscreen');
   const oldScroll=scrollY;
   tab='Wallet';customPage=a;render();scrollTo(0,offset);walletMotion.transition(from,a,style,outgoing,oldScroll);return;
  }
- if(['settings','wealth','activity','resources','options','back'].includes(a)){tab=({wealth:'Wealth',activity:'Activity',back:'Wallet'})[a]||'Settings';customPage='home';render();scrollTo(0,0);return}
+ if(['settings','wealth','activity','resources','options','back'].includes(a)){if(tab==='Wallet')pageOffsets.set(customPage,scrollY);tab=({wealth:'Wealth',activity:'Activity',back:'Wallet'})[a]||'Settings';render();scrollTo(0,0);return}
  if(a==='import'||a==='upload'){document.querySelector('#appearance-file').click();return}
  if(a==='default'){localStorage.removeItem(appearanceKey);localStorage.removeItem(appearanceKey+':activation');history.replaceState(null,'',new URL('./',location.href).pathname);personal=null;iconCached=false;identityToken='';document.querySelector('link[rel=manifest]').href='./manifest.webmanifest';if('caches' in window)caches.delete('local-art:'+new URL('./',location.href).href);render();return}
  if(a==='hide'){concealed=!concealed;render();return}
