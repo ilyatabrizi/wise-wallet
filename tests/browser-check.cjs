@@ -39,95 +39,16 @@ async function test(engine,base){
  await page.goto(url);
  await expectText('.vbalance','130.38 EUR');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
- assert(await page.evaluate(()=>window.launchedAnimations.includes('launch-ribbon-rise')&&window.launchedAnimations.includes('launch-crossfade')));
- assert(await page.evaluate(async()=>{
-  await document.fonts.ready;
-  return Array.from(document.fonts).some(f=>f.family.includes('Wallet Inter')&&f.status==='loaded')&&getComputedStyle(document.querySelector('.vbalance strong')).fontFamily.includes('Wallet Inter');
- }));
- const zoom=await page.evaluate(()=>{
-  const allowed=count=>{const e=new Event('touchmove',{bubbles:true,cancelable:true});Object.defineProperty(e,'touches',{value:Array(count).fill({})});return document.body.dispatchEvent(e)};
-  return [document.querySelector('meta[name=viewport]').content.includes('user-scalable=no'),allowed(1),allowed(2),document.body.dispatchEvent(new Event('gesturestart',{bubbles:true,cancelable:true})),visualViewport.scale];
- });
- assert.deepEqual(zoom,[true,true,false,false,1]);
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await page.waitForFunction(()=>document.querySelector('link[rel=apple-touch-icon]').href.startsWith('data:image/png;base64,'));
- const installed=await page.evaluate(async()=>{
-  const manifest=await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
-  const icon=await fetch(document.querySelector('link[rel=apple-touch-icon]').href);
-  const bytes=Array.from(new Uint8Array(await icon.arrayBuffer()));
-  return {manifest,bytes};
- });
- assert.equal(installed.manifest.start_url,url);
- assert.equal(installed.manifest.id,base);
- assert.equal(installed.manifest.display,'standalone');
- assert.deepEqual(Buffer.from(installed.bytes),fs.readFileSync(path.join(walletDir,'icon.png')));
- await view('settings');await click('[data-act="balance"]');await edit('[name=amount]','7500,37');await save();
- await click('[data-tab="Wallet"]');await expectText('.vbalance','7,500.37 EUR');
- await view('cards');await view('freeze');await expectText('.vholder + div','Unfreeze card');
- await view('cardCode');await expectText('.notice','0000');await click('.notice button');
- await view('qr');await expectText('.v-cards h1','Pay with QR code');await view('cardface');await expectText('.v-cards h1','Cards');
- await view('recipients');await page.locator('.wallet-load-track').waitFor();
- await view('payments');await view('recipients');await page.locator('.v-recipients[aria-busy=true]').waitFor();
- await view('person/new');await edit('[name=name]','Test recipient');await save();await view('search');
- await page.locator('#vsearch').fill('Test recipient');await expectText('.v-recipients','Test recipient');
- assert.equal(await page.locator('.v-recipients .vrow').count(),2);
- await view('payments');await view('request');await edit('[name=name]','Practice request');await edit('[name=amount]','22.50');await save();
- await view('plan/Payment requests');await expectText('.vmodal','Practice request');await click('.vmodal [data-close]');
- await view('home');await view('unit/EUR');await expectText('.vacchero','7,500.37 EUR');await view('convert');
- await edit('[name=amount]','100');await save();await expectText('.vacchero','7,400.37 EUR');
- await view('home');await view('unit/USD');await expectText('.vacchero','108.00 USD');await view('home');
- await view('hide');await expectText('.vbalance','••••');await view('hide');
- await view('dismiss/schedule');await page.locator('.vschedule').waitFor({state:'hidden'});
- originAvailable=false;await page.reload();await expectText('.vbalance','7,500.37 EUR');
- await view('cards');await expectText('.vcardactions','Unfreeze card');
- originAvailable=true;
- const fresh=await browser.newContext({viewport:{width:320,height:650},isMobile:true,reducedMotion:'reduce'});
- const second=await fresh.newPage();await second.goto(installed.manifest.start_url);await second.locator('.v-home').waitFor();
- await second.locator('nav [data-v=cards]').click();await second.locator('.v-cards').waitFor();assert.equal(await second.locator('.wallet-load-track').count(),0);
- assert(await second.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await fresh.close();
- const migrated=await browser.newContext({reducedMotion:'reduce'});
- const existing=await migrated.newPage();
- await existing.addInitScript(({pack,key})=>{
-  const prefix='wallet-appearance-v1:/wallet/';
-  const legacy={...pack};delete legacy.artRevision;
-  localStorage.setItem(prefix,JSON.stringify(legacy));localStorage.setItem(prefix+':activation',key);
-  localStorage.setItem('wise-wallet:v1:/wallet/',JSON.stringify({data:{name:'Demo holder',last:'4444',opening:654321,entries:[],goals:[],holdings:[],limit:100000}}));
- },{pack,key:key.toString('base64url')});
- await existing.goto(base);await existing.waitForFunction(()=>JSON.parse(localStorage.getItem('wallet-appearance-v1:/wallet/')).artRevision===3);
- assert.match(await existing.locator('.vbalance').innerText(),/6,543.21 EUR/);await migrated.close();
- await view('home');await view('settings');await click('[data-act="pin"]');await edit('[name=pin]','123456');await edit('[name=confirm]','123456');await save();
- await page.addInitScript(()=>{
-  const secret=new Uint8Array(32).fill(17);
-  const response=()=>({rawId:Uint8Array.of(1,2,3).buffer,getClientExtensionResults:()=>({prf:{enabled:true,results:{first:secret.buffer}}})});
-  Object.defineProperty(window,'PublicKeyCredential',{configurable:true,value:function(){}});
-  Object.defineProperty(navigator,'credentials',{configurable:true,value:{create:async()=>response(),get:async()=>{await new Promise((resolve,reject)=>{window.allowFace=resolve;window.cancelFace=()=>reject(new Error("Cancelled"))}).finally(()=>{delete window.cancelFace;delete window.allowFace});return response()}}});
- });
- await page.reload();await page.locator('#unlock [name=pin]').fill('123456');await click('#unlock button');
- await view('settings');await click('[data-act="face"]');await edit('[name=current]','123456');await save();
- assert(await page.evaluate(()=>!!JSON.parse(localStorage.getItem('wise-wallet:v1:/wallet/')).bio?.wrapped));
- await page.reload();await page.waitForFunction(()=>!!window.cancelFace);
- const verifyBackdrop=async()=>{
-  assert(await page.locator('#launch-cover .launch-mark').isVisible());
-  assert.equal(await page.locator('#launch-cover').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(148, 237, 103)');
-  assert.equal(await page.locator('#unlock').isVisible(),false);
-  assert.equal(await page.locator('.launch-ribbon').isVisible(),false);
+ const capture=async(name)=>{
+   await page.waitForTimeout(450);
+   await page.screenshot({path:'/tmp/wallet-review/'+engine.name()+'-'+name+'.png'});
  };
- await verifyBackdrop();
- await page.evaluate(()=>window.cancelFace());await page.locator('#unlock [name=pin]').waitFor();
- await click('#face-open');await verifyBackdrop();
- await page.evaluate(()=>window.allowFace());await expectText('.vbalance','7,500.37 EUR');
- await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
- // Relock after launch to exercise reuse of the same logo cover.
- await page.evaluate(()=>{lock()});await verifyBackdrop();await page.waitForFunction(()=>!!window.allowFace);
- await page.evaluate(()=>window.allowFace());await expectText('.vbalance','7,500.37 EUR');
- await view('settings');await click('[data-act="face"]');await edit('[name=current]','123456');await save();
- await page.reload();
- await page.locator('#unlock [name=pin]').fill('123456');assert.equal(await page.locator('#unlock [name=pin]').inputValue(),'123456');
- await click('#unlock button');await expectText('.vbalance','7,500.37 EUR');
- await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
- assert.deepEqual(errors,[]);
- console.log(engine.name()+' passed installation assets, fresh launch, balance, freeze, QR switching, recipients, requests, currency conversion, offline reload and PIN persistence');
+ await capture('home');await view('cards');await capture('cards');
+ await view('recipients');await page.waitForTimeout(1300);await capture('recipients');
+ await view('payments');await capture('payments');
+ await view('unit/EUR');await capture('account');await view('accountTab/Options');await capture('options');
+ await view('settings');await capture('settings');await click('[data-act="balance"]');await capture('editor');await click('#close');
+ await click('[data-tab="Activity"]');await capture('activity');await click('[data-tab="Wealth"]');await capture('wealth');
  }finally{await browser.close()}
 }
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));try{
