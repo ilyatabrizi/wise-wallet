@@ -19,12 +19,27 @@ const walletMotion = (() => {
   const root=document.documentElement;
   if(theme?.film?.launchMark)root.style.setProperty('--wallet-mark','url("'+theme.film.launchMark+'")');
   else root.style.removeProperty('--wallet-mark');
-  const cover=document.getElementById('launch-cover');
-  if(!cover||!theme?.film)return;
-  for(const [selector,key] of [['.launch-mark','launchMark'],['.launch-ribbon','launchRibbon']]){
-   const src=theme.film[key];
-   if(src)cover.querySelector(selector).style.setProperty('--art','url("'+src+'")');
-  }
+ }
+ // Measure the real card after layout. The same mark can land on different iPhone sizes.
+ function fitLaunchToCard(cover){
+  const strip=document.querySelector('.v-home .vstrip');
+  if(!strip)return false;
+  const viewport=cover.getBoundingClientRect();
+  const card=strip.getBoundingClientRect();
+  if(card.width<=0||card.left<viewport.left||card.right>viewport.right+1||
+     card.top<viewport.top||card.bottom>viewport.bottom)return false;
+  const destination=strip.querySelector('.vmark').getBoundingClientRect();
+  const mark=cover.querySelector('.launch-mark').getBoundingClientRect();
+  if(!mark.width||!destination.width)return false;
+  const px=value=>value.toFixed(2)+'px';
+  const inset=[card.top-viewport.top,viewport.right-card.right,viewport.bottom-card.bottom,card.left-viewport.left];
+  cover.style.setProperty('--card-inset',inset.map(px).join(' '));
+  const radius=getComputedStyle(strip);
+  cover.style.setProperty('--card-radii',[radius.borderTopLeftRadius,radius.borderTopRightRadius,radius.borderBottomRightRadius,radius.borderBottomLeftRadius].join(' '));
+  cover.style.setProperty('--flight-x',px(destination.x+destination.width/2-mark.x-mark.width/2));
+  cover.style.setProperty('--flight-y',px(destination.y+destination.height/2-mark.y-mark.height/2));
+  cover.style.setProperty('--mark-scale',Math.min(destination.width/mark.width,destination.height/mark.height));
+  return true;
  }
  async function launch(activation,afterUnlock=false){
   const root=document.documentElement, cover=document.getElementById('launch-cover');
@@ -35,10 +50,12 @@ const walletMotion = (() => {
    ended=true;
    clearTimeout(timer);
    cover.onanimationend=null;
-   root.classList.remove('wallet-opening','wallet-departing');
+   root.classList.remove('wallet-opening','wallet-departing','wallet-landing');
+   cover.style.removeProperty('--launch-time');
    updateThemeColor();
    document.getElementById('app').inert=false;
    window.removeEventListener('pagehide',finish);
+   window.removeEventListener('resize',finish);
    document.removeEventListener('visibilitychange',onVisibility);
    reduced.removeEventListener('change',onMotion);
   }
@@ -51,11 +68,14 @@ const walletMotion = (() => {
   document.querySelector('meta[name=theme-color]').content='#94ed67';
   timer=setTimeout(finish,6500);
   if(reduced.matches){await activation;finish();return}
-  await Promise.all([activation,document.fonts.ready,new Promise(resolve=>setTimeout(resolve,afterUnlock?0:Math.max(0,480-performance.now())))]);
-  // Paint the stationary mark before WebKit starts the ribbon on a fast launch.
+  await Promise.all([activation,document.fonts.ready,new Promise(resolve=>setTimeout(resolve,afterUnlock?0:Math.max(0,200-performance.now())))]);
+  // Give WebKit a painted starting frame, including after the native passkey sheet.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(ended)return;
+  root.classList.toggle('wallet-landing',fitLaunchToCard(cover));
+  cover.style.setProperty('--launch-time',afterUnlock?'540ms':'740ms');
   root.classList.add('wallet-departing');
+  window.addEventListener('resize',finish,{once:true});
   cover.onanimationend=event=>{if(event.target===cover)finish()};
   clearTimeout(timer);timer=setTimeout(finish,1600);
  }
