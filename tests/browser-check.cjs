@@ -135,8 +135,9 @@ async function test(engine,base){
  await page.evaluate(()=>window.allowFace());await expectText('.vbalance','7,500.37 EUR');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
  // Relock after launch to exercise reuse of the same logo cover.
- await page.evaluate(()=>{lock()});await verifyBackdrop();await page.waitForFunction(()=>!!window.allowFace);
+ await page.evaluate(()=>{window.launchedAnimations.length=0;lock()});await verifyBackdrop();await page.waitForFunction(()=>!!window.allowFace);
  await page.evaluate(()=>window.allowFace());await expectText('.vbalance','7,500.37 EUR');
+ await page.waitForFunction(()=>window.launchedAnimations.includes('launch-to-card')&&!document.documentElement.classList.contains('wallet-opening'));
  await view('settings');await click('[data-act="face"]');await edit('[name=current]','123456');await save();
  await page.reload();
  await page.locator('#unlock [name=pin]').fill('123456');assert.equal(await page.locator('#unlock [name=pin]').inputValue(),'123456');

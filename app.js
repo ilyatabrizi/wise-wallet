@@ -138,7 +138,7 @@ function lock(){
    const u=await (useFace?faceLock.open(stored):unlock(f.pin.value));
    if(document.hidden||!f.isConnected)return;
    wallet=u.data;cryptoKey=u.k;salt=u.s;render();
-   if(launchAfterUnlock){
+   if(personal||launchAfterUnlock){
     launchAfterUnlock=false;document.documentElement.classList.add('wallet-opening');walletMotion.launch(Promise.resolve(),true);
    }
   }catch{f.querySelector('.err').textContent=useFace?'Tap Face ID to retry, or enter your wallet PIN.':'Could not unlock. Check your PIN.'}
