@@ -7,7 +7,7 @@ const [dir,driver]=process.argv.slice(2);
 const {webkit,chromium}=require(driver);
 const walletDir=path.join(dir,'wallet');
 const dataUri='data:image/png;base64,'+fs.readFileSync(path.join(walletDir,'icon.png')).toString('base64');
-const pack={format:'personal-wallet-2',artRevision:3,icon:dataUri,film:Object.fromEntries(['card','lock','explore','partners','launchMark','launchRibbon','travelHeadline'].map(k=>[k,dataUri]))};
+const pack={format:'personal-wallet-2',artRevision:3,icon:dataUri,film:Object.fromEntries(['card','lock','explore','partners','travelHeadline'].map(k=>[k,dataUri]))};
 const key=crypto.randomBytes(32),iv=crypto.randomBytes(12),aes=crypto.createCipheriv('aes-256-gcm',key,iv);
 fs.writeFileSync(path.join(walletDir,'personal-layout-v3.bin'),Buffer.concat([iv,aes.update(JSON.stringify(pack)),aes.final(),aes.getAuthTag()]));
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
@@ -26,6 +26,7 @@ async function test(engine,base){
  const page=await ctx.newPage(),errors=[];
  await page.addInitScript(()=>{
   window.launchedAnimations=[];
+  const nativeTimer=window.setTimeout.bind(window);window.setTimeout=(fn,ms,...args)=>nativeTimer(fn,(ms===1600||ms===6500)?60000:ms,...args);
   document.addEventListener('animationstart',e=>window.launchedAnimations.push(e.animationName));
  });
  page.on('pageerror',e=>errors.push(e.message));
@@ -39,16 +40,26 @@ async function test(engine,base){
  await page.goto(url);
  await expectText('.vbalance','130.38 EUR');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
- const capture=async(name)=>{
-   await page.waitForTimeout(450);
-   await page.screenshot({path:'/tmp/wallet-review/'+engine.name()+'-'+name+'.png'});
- };
- await capture('home');await view('cards');await capture('cards');
- await view('recipients');await page.waitForTimeout(1300);await capture('recipients');
- await view('payments');await capture('payments');
- await view('unit/EUR');await capture('account');await view('accountTab/Options');await capture('options');
- await view('settings');await capture('settings');await click('[data-act="balance"]');await capture('editor');await click('#close');
- await click('[data-tab="Activity"]');await capture('activity');await click('[data-tab="Wealth"]');await capture('wealth');
+ await page.evaluate(()=>{
+  document.documentElement.classList.add('wallet-opening');
+  walletMotion.launch(Promise.resolve(),true);
+  const observer=new MutationObserver(()=>{
+   if(!document.documentElement.classList.contains('wallet-departing'))return;
+   observer.disconnect();
+   const animations=document.getAnimations().filter(a=>a.effect?.target?.closest('#launch-cover')||a.effect?.target?.matches('.v-home'));
+   for(const a of animations){a.pause();a.currentTime=0}
+   window.sampleLaunch=async f=>{
+    for(const a of animations)a.currentTime=a.effect.getComputedTiming().endTime*f;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   };
+  });
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+ });
+ await page.waitForFunction(()=>!!window.sampleLaunch);
+ for(const fraction of [0,.18,.36,.54,.72,.90]){
+  await page.evaluate(f=>window.sampleLaunch(f),fraction);
+  await page.screenshot({path:'/tmp/wallet-review/'+engine.name()+'-'+String(Math.round(fraction*100)).padStart(2,'0')+'.jpg',type:'jpeg',quality:78});
+ }
  }finally{await browser.close()}
 }
 (async()=>{await new Promise(r=>srv.listen(0,'127.0.0.1',r));try{
