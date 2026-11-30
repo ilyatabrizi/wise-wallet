@@ -37,29 +37,55 @@ html.face-pending,html.face-pending body,html.wallet-opening,html.wallet-opening
 html.face-pending #launch-cover,html.wallet-opening #launch-cover{
  display:grid;position:fixed;inset:0;z-index:30;place-items:center;background:#94ed67;overflow:hidden;isolation:isolate
 }
+.launch-paper{position:absolute;inset:0;overflow:hidden;background:#94ed67;pointer-events:none}
 .launch-mark{
- width:min(21vw,115px);aspect-ratio:111/106;display:grid;place-items:center;
- background:var(--art,none) center/contain no-repeat
+ position:relative;width:min(21vw,115px);aspect-ratio:111/106;display:grid;place-items:center;
+ background:var(--wallet-mark,none) center/contain no-repeat
 }
-.launch-mark:not([style])::before{content:"";background:#183204;width:96%;height:95%;clip-path:polygon(10% 0,100% 0,65% 100%,45% 100%,75% 18%,34% 18%,46% 36%,32% 50%,52% 50%,47% 66%,0 66%,23% 36%)}
-.launch-tail,.launch-ribbon{
- position:absolute;top:100%;left:50%;width:min(28.6vw,166px);height:130%;
- transform:translate3d(-50%,0,0);will-change:transform;pointer-events:none;
- border-radius:50% 50% 0 0 / min(14.3vw,83px) min(14.3vw,83px) 0 0
+html:not([style*="--wallet-mark"]) .launch-mark::before{
+ content:"";background:#183204;width:96%;height:95%;
+ clip-path:polygon(10% 0,100% 0,65% 100%,45% 100%,75% 18%,34% 18%,46% 36%,32% 50%,52% 50%,47% 66%,0 66%,23% 36%)
 }
-.launch-tail{background:#193400}
-.launch-ribbon{
- background:var(--art,linear-gradient(135deg,#9aec72,#8457be 38%,#d53290)) center top/100% auto no-repeat;
- background-color:#b14798;transform-origin:50% 0
+/* One sheet of colour closes onto the existing card. The logo stays in screen
+   coordinates so its proportions survive the change from portrait to a strip. */
+html.wallet-departing,html.wallet-departing body{background:#fcfcfc}
+html.wallet-departing #launch-cover{
+ --travel:cubic-bezier(.44,.01,.16,1);
+ background:transparent;animation:launch-lift var(--launch-time) var(--travel) both
 }
-html.wallet-departing #launch-cover{animation:launch-crossfade .62s linear both}
-.wallet-departing .launch-tail{animation:launch-tail-rise .62s cubic-bezier(.27,.16,.51,.81) both}
-.wallet-departing .launch-ribbon{animation:launch-ribbon-rise .62s cubic-bezier(.44,.08,.59,.97) both}
-.wallet-departing .launch-mark{animation:launch-mark-out .62s linear both}
-@keyframes launch-tail-rise{0%{transform:translate3d(-50%,0,0)}64%,100%{transform:translate3d(-50%,-60dvh,0)}}
-@keyframes launch-ribbon-rise{0%,8%{transform:translate3d(-50%,5dvh,0) scaleX(1)}100%{transform:translate3d(-50%,-116dvh,0) scaleX(1.32)}}
-@keyframes launch-mark-out{0%,52%{opacity:1}65%,100%{opacity:0}}
-@keyframes launch-crossfade{0%,65%{opacity:1}78%{opacity:.84}90%{opacity:.35}100%{opacity:0}}
+html.wallet-landing #launch-cover{animation-name:launch-to-card}
+.wallet-landing .vstrip .vmark{opacity:0}
+.wallet-landing .launch-mark{animation:launch-mark-flight var(--launch-time) var(--travel) both}
+.wallet-landing .launch-paper{animation:launch-paper-land var(--launch-time) linear both}
+.wallet-departing .launch-paper::after{
+ content:"";position:absolute;inset:-35% -40%;pointer-events:none;
+ background:linear-gradient(113deg,transparent 30%,#70cf4726 44%,#5db53f68 49.85%,#dfffab99 50%,#c5fa9060 56%,transparent 69%);
+ animation:launch-paper-light var(--launch-time) cubic-bezier(.32,.02,.20,1) both
+}
+@keyframes launch-to-card{
+ 0%,9%{clip-path:inset(0 round 0)}
+ 100%{clip-path:inset(var(--card-inset) round var(--card-radii))}
+}
+@keyframes launch-mark-flight{
+ 0%{transform:none}
+ 9%{transform:translate3d(-2px,2px,0) scale(.98)}
+ 100%{transform:translate3d(var(--flight-x),var(--flight-y),0) scale(var(--mark-scale))}
+}
+@keyframes launch-paper-light{
+ 0%{transform:translate3d(-65%,0,0);opacity:0}
+ 18%{opacity:.94}
+ 100%{transform:translate3d(52%,0,0);opacity:0}
+}
+@keyframes launch-paper-land{
+ 0%{opacity:1;background-color:#94ed67}
+ 71%{opacity:1;background-color:#a8eb74}
+ 100%{opacity:0;background-color:#b1ed7d}
+}
+/* A secondary screen or a scrolled-off card has no visible landing point. */
+@keyframes launch-lift{
+ from{clip-path:polygon(0 0,100% 0,100% 126%,0 100%)}
+ to{clip-path:polygon(0 0,100% 0,100% 0,0 -26%)}
+}
 .wallet-load-track{
  position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);
  width:min(calc(100% - 32px),534px);height:3px;border-radius:10px;overflow:hidden;background:#dededb;pointer-events:none
@@ -89,7 +115,7 @@ html.wallet-departing #launch-cover{animation:launch-crossfade .62s linear both}
 
 html.face-pending #app{visibility:hidden}
 html.face-pending #launch-cover,html.face-pending .launch-mark{animation:none;opacity:1}
-html.face-pending :is(.launch-tail,.launch-ribbon){display:none}
+html.face-pending .launch-paper{display:none}
 
 
 .personal nav:not(.vdock){

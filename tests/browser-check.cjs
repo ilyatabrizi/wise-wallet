@@ -40,7 +40,7 @@ async function test(engine,base){
  await expectText('.vbalance','130.38 EUR');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
  const launchEvents=await page.evaluate(()=>window.launchedAnimations);
- assert(launchEvents.includes('launch-ribbon-rise')&&launchEvents.includes('launch-crossfade'),engine.name()+' launch animations: '+JSON.stringify(launchEvents));
+ assert(launchEvents.includes('launch-mark-flight')&&launchEvents.includes('launch-to-card'),engine.name()+' launch animations: '+JSON.stringify(launchEvents));
  assert(await page.evaluate(async()=>{
   await document.fonts.ready;
   return Array.from(document.fonts).some(f=>f.family.includes('Wallet Inter')&&f.status==='loaded')&&getComputedStyle(document.querySelector('.vbalance strong')).fontFamily.includes('Wallet Inter');
@@ -126,9 +126,10 @@ async function test(engine,base){
   assert(await page.locator('#launch-cover .launch-mark').isVisible());
   assert.equal(await page.locator('#launch-cover').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(148, 237, 103)');
   assert.equal(await page.locator('#unlock').isVisible(),false);
-  assert.equal(await page.locator('.launch-ribbon').isVisible(),false);
+  assert.equal(await page.locator('.launch-paper').isVisible(),false);
  };
  await verifyBackdrop();
+ assert.equal(await page.locator('#launch-cover').evaluate(el=>el.getAnimations({subtree:true}).length),0);
  await page.evaluate(()=>window.cancelFace());await page.locator('#unlock [name=pin]').waitFor();
  await click('#face-open');await verifyBackdrop();
  await page.evaluate(()=>window.allowFace());await expectText('.vbalance','7,500.37 EUR');
