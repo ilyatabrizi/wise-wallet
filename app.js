@@ -30,7 +30,7 @@ const worth = () => cash()+wallet.holdings.reduce((v,r)=>v+(r.kind==='Liability'
 const spent = () => sum(wallet.entries.filter(r=>r.kind==='Expense'&&r.date.startsWith(today().slice(0,7))));
 const btn=(label,action,cls='pill')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+label+'</button>';
 const navItems=[['Wallet','◉'],['Activity','⇄'],['Wealth','◒'],['Settings','☷']];
-const mast='<div class="mast"><div class="brand"><img src="./icon.svg" alt="">Wise Wallet</div><span class="badge">Simulator</span></div>';
+const mast=()=>'<div class="mast"><div class="brand"><img src="'+esc(personal?.icon||'./icon.svg')+'" alt="">Wise Wallet</div><span class="badge">Simulator</span></div>';
 const nav=()=>'<nav aria-label="Main navigation">'+navItems.map(([name,icon])=>'<button data-tab="'+name+'" '+(tab===name?'class="active" aria-current="page"':'')+'><span aria-hidden="true">'+(personal?svg(({Wallet:'home',Activity:'list',Wealth:'chart',Settings:'gear'})[name]):icon)+'</span>'+name+'</button>').join('')+'</nav>';
 const track=(v,max)=>'<div class="track"><i style="width:'+Math.min(100,Math.max(0,max?v/max*100:0))+'%"></i></div>';
 const stat=(title,v)=>'<div class="stat"><small>'+title+'</small><b>'+money(v)+'</b></div>';
@@ -41,14 +41,33 @@ function dashboard(){return '<h1>My wallet</h1><div class="hero"><p class="kicke
 function wealth(){return '<h1>My wealth</h1><div class="hero"><p class="kicker">Net worth</p><b class="money">'+money(worth())+'</b></div><div class="stats">'+stat('Cash',cash())+stat('Investments',sum(wallet.holdings.filter(r=>r.kind==='Investment')))+stat('Other assets',sum(wallet.holdings.filter(r=>r.kind==='Asset')))+stat('Liabilities',sum(wallet.holdings.filter(r=>r.kind==='Liability')))+'</div><div class="sectionhead"><h2>Holdings</h2>'+btn('Add holding','holdings/new','smallBtn')+'</div>'+holdingRows()+'<div class="sectionhead"><h2>Net worth goals</h2>'+btn('Add goal','goals/new','smallBtn')+'</div>'+goalRows()}
 function holdingRows(){return wallet.holdings.map(r=>row(r.name,r.kind,money(r.amount),'holdings/'+r.id)).join('')||'<p class="empty">Your holdings will appear here.</p>'}
 function goalRows(){return wallet.goals.map(r=>'<div class="panel">'+row(r.name,'Net worth target',money(r.amount),'goals/'+r.id)+track(worth(),r.amount)+'<small class="sub">'+Math.max(0,Math.floor(worth()/r.amount*100))+'% reached</small></div>').join('')||'<p class="empty">Add a goal to track your progress.</p>'}
-function settings(){return '<h1>Settings</h1>'+row('Available balance','Set the current cash balance',money(cash()),'balance')+row('Card details',wallet.name,'•• '+esc(wallet.last),'details')+row('Monthly limit','Spending target',money(wallet.limit),'limit')+row('Face ID',biometric?'Enabled · manage':'Unlock with an iPhone passkey','›','face')+row('App PIN',cryptoKey?'Enabled · change or remove':'Optional six-digit lock','›','pin')+extraSettings()+'<div class="sectionhead"><h2>Transactions</h2>'+btn('Add transaction','entries/new','smallBtn')+'</div>'+entries()+'<div class="sectionhead"><h2>Assets & investments</h2>'+btn('Add holding','holdings/new','smallBtn')+'</div>'+holdingRows()+'<div class="sectionhead"><h2>Goals</h2>'+btn('Add goal','goals/new','smallBtn')+'</div>'+goalRows()+'<p class="sub">Personal simulation · Fictional euro amounts. Changes are saved on this device.</p>'}
+function settings(){
+ const balance=btn('<span>Available balance</span><strong>'+money(cash())+'</strong>'+svg('right'),'balance','balance-setting');
+ const currencies=['AED','USD'].map(unit=>row(unit+' balance','Local sample balance',number(unitCash(unit)),'unitBalance/'+unit)).join('');
+ const account=row('Account label',wallet.referenceLabel||'Main account','›','reference')+currencies;
+ const cardSettings=row('Card details',wallet.name,'•• '+esc(wallet.last),'details')
+  +row('Card label',wallet.cardLabel||wallet.name,'›','label')
+  +row('Card status',wallet.frozen?'Frozen':'Active','›','freeze')
+  +row('Monthly limit','Spending target',money(wallet.limit),'limit');
+ const security=row('Face ID',biometric?'Enabled · manage':'Unlock with an iPhone passkey','›','face')
+  +row('App PIN',cryptoKey?'Enabled · change or remove':'Optional six-digit lock','›','pin');
+ return '<h1>Settings</h1>'+balance
+  +settingsGroup('Accounts',account)+settingsGroup('Card',cardSettings)+settingsGroup('App lock',security)
+  +extraSettings()+settingsGroup('Transactions',entries(),btn('Add transaction','entries/new','smallBtn'))
+  +settingsGroup('Assets & investments',holdingRows(),btn('Add holding','holdings/new','smallBtn'))
+  +settingsGroup('Goals',goalRows(),btn('Add goal','goals/new','smallBtn'))
+  +'<p class="sub">Personal simulation · Fictional euro amounts. Changes are saved on this device.</p>';
+}
+function settingsGroup(title,rows,action=''){
+ return '<section class="settings-group"><div class="sectionhead"><h2>'+title+'</h2>'+action+'</div>'+(rows?'<div class="settings-rows">'+rows+'</div>':'')+'</section>';
+}
 function render(){
  walletMotion.clear();
  const pages={Wallet:dashboard,Wealth:wealth,Settings:settings,Activity:()=>'<h1>Activity</h1><div class="stats">'+stat('Total income',sum(wallet.entries.filter(r=>r.kind==='Income')))+stat('Total expenses',sum(wallet.entries.filter(r=>r.kind==='Expense')))+'</div><div class="sectionhead"><h2>Transactions</h2>'+btn('Add entry','entries/new','smallBtn')+'</div>'+entries()};
  applyAppearance();
  if(renderVideoWallet())return;
  const content=pages[tab]();
- app.innerHTML=mast+(tab==='Settings'?content+appearanceControls():content)+nav();
+ app.innerHTML=mast()+(tab==='Settings'?content+appearanceControls():content)+nav();
 }
 function input(label,name,value='',options=''){return '<label>'+label+'<input name="'+name+'" value="'+esc(value)+'" required '+options+'></label>'}
 function parseAmount(raw,min=0){
@@ -107,7 +126,7 @@ function lock(){
  pageOffsets.clear();
  wallet=null;cryptoKey=null;salt=null;tab='Wallet';customPage='home';viewState.search='';viewState.searchOpen=false;viewState.accountFrom='home';viewState.cardFromHome=false;viewState.qr=false;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#fields').replaceChildren();
  const stored=JSON.parse(localStorage.getItem(keyName));biometric=stored?.bio||null;
- app.innerHTML=mast+'<form class="lockbox"  id="unlock"><h1>Welcome back</h1>'+(biometric?'<button type="button" class="primary" id="face-open">Unlock with Face ID</button>':'')+pinInput('Wallet PIN','pin')+'<p class="err" role="alert"></p><button class="primary">Unlock wallet</button></form>';
+ app.innerHTML=mast()+'<form class="lockbox"  id="unlock"><h1>Welcome back</h1>'+(biometric?'<button type="button" class="primary" id="face-open">Unlock with Face ID</button>':'')+pinInput('Wallet PIN','pin')+'<p class="err" role="alert"></p><button class="primary">Unlock wallet</button></form>';
  const f=$('#unlock');
  walletMotion.facePending(!!biometric);
  let pending=false;

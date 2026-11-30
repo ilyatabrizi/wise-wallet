@@ -52,10 +52,12 @@ const walletMotion = (() => {
   timer=setTimeout(finish,6500);
   if(reduced.matches){await activation;finish();return}
   await Promise.all([activation,document.fonts.ready,new Promise(resolve=>setTimeout(resolve,afterUnlock?0:Math.max(0,480-performance.now())))]);
+  // Paint the stationary mark before WebKit starts the ribbon on a fast launch.
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   if(ended)return;
   root.classList.add('wallet-departing');
   cover.onanimationend=event=>{if(event.target===cover)finish()};
-  clearTimeout(timer);timer=setTimeout(finish,790);
+  clearTimeout(timer);timer=setTimeout(finish,1600);
  }
  function transition(from,to,style,outgoing,oldScroll){
   clear();
@@ -127,3 +129,36 @@ document.addEventListener('touchend',event=>{
 },{passive:false});
 document.addEventListener('touchcancel',()=>{lastTap=null},{passive:true});
 document.addEventListener('wheel',event=>{if(event.ctrlKey)preventZoom(event)},{passive:false});
+
+
+// The sheet handle owns the drag so scrolling a form never dismisses it.
+let sheetDrag=null;
+document.addEventListener('pointerdown',event=>{
+ const handle=event.target.closest('dialog[open] .handle');
+ if(!handle||!event.isPrimary||event.button!==0)return;
+ const dialog=handle.closest('dialog');
+ sheetDrag={dialog,id:event.pointerId,start:event.clientY};
+ handle.setPointerCapture(event.pointerId);
+ dialog.classList.add('sheet-dragging');
+});
+document.addEventListener('pointermove',event=>{
+ if(!sheetDrag||sheetDrag.id!==event.pointerId)return;
+ const distance=Math.max(0,event.clientY-sheetDrag.start);
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sheetDrag.dialog.style.transform='translateY('+distance+'px)';
+});
+function releaseSheet(event){
+ if(!sheetDrag||sheetDrag.id!==event.pointerId)return;
+ const {dialog,start}=sheetDrag;
+ sheetDrag=null;
+ const offset=dialog.style.transform;
+ dialog.style.transform='';
+ dialog.classList.remove('sheet-dragging');
+ if(!dialog.open)return;
+ if(event.type==='pointerup'&&event.clientY-start>=60&&!busy){dialog.close();return}
+ if(offset&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  dialog.animate([{transform:offset},{transform:'none'}],{duration:140,easing:'ease-out'});
+ }
+}
+document.addEventListener('pointerup',releaseSheet);
+document.addEventListener('pointercancel',releaseSheet);
+document.addEventListener('lostpointercapture',releaseSheet);

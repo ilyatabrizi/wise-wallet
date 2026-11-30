@@ -131,3 +131,24 @@ dialog #error:empty{margin:0}
  .personal .vtitlebar b,.personal .vsticky{transition:none}
  .personal :is(.vsurface,.vavatar,.vchip,.vbubble,.vround,.vdock button):active{transform:none}
 }
+
+.balance-setting{
+ position:relative;width:100%;display:grid;gap:4px;text-align:left;border-radius:20px;
+ padding:18px 44px 18px 18px;background:#e6f5dc;color:#183508
+}
+.balance-setting span{font-size:14px;font-weight:600}
+.balance-setting strong{font-size:clamp(27px,7.6vw,39px);letter-spacing:-.045em;line-height:1.14;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.balance-setting svg{position:absolute;right:15px;top:calc(50% - 9px);width:18px;height:18px}
+.settings-group{margin:24px 0}
+.settings-group .sectionhead{gap:8px;margin-bottom:8px}
+.settings-group .sectionhead h2{margin:0}
+.settings-rows{border-radius:16px;background:#f2f3ef;padding:0 14px}
+.settings-rows .line{align-items:center;min-height:56px}
+.settings-rows .line div{flex:1}
+.settings-rows .amount{max-width:46%}
+.settings-rows .panel{margin:0;background:transparent;border:0}
+.settings-rows>.sub,.settings-rows>.empty{padding:14px 0}
+#sheet .handle,.vmodal .handle{touch-action:none;position:relative;cursor:grab}
+#sheet .handle:before,.vmodal .handle:before{content:"";position:absolute;inset:-11px -25px}
+dialog.sheet-dragging{animation:none;cursor:grabbing}
+#sheet header button,.vmodal header button{border-radius:50%;background:#edeee9;color:#233021;line-height:1}

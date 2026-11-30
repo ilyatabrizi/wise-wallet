@@ -39,7 +39,8 @@ async function test(engine,base){
  await page.goto(url);
  await expectText('.vbalance','130.38 EUR');
  await page.waitForFunction(()=>!document.documentElement.classList.contains('wallet-opening'));
- assert(await page.evaluate(()=>window.launchedAnimations.includes('launch-ribbon-rise')&&window.launchedAnimations.includes('launch-crossfade')));
+ const launchEvents=await page.evaluate(()=>window.launchedAnimations);
+ assert(launchEvents.includes('launch-ribbon-rise')&&launchEvents.includes('launch-crossfade'),engine.name()+' launch animations: '+JSON.stringify(launchEvents));
  assert(await page.evaluate(async()=>{
   await document.fonts.ready;
   return Array.from(document.fonts).some(f=>f.family.includes('Wallet Inter')&&f.status==='loaded')&&getComputedStyle(document.querySelector('.vbalance strong')).fontFamily.includes('Wallet Inter');
@@ -61,7 +62,12 @@ async function test(engine,base){
  assert.equal(installed.manifest.id,base);
  assert.equal(installed.manifest.display,'standalone');
  assert.deepEqual(Buffer.from(installed.bytes),fs.readFileSync(path.join(walletDir,'icon.png')));
- await view('settings');await click('[data-act="balance"]');await edit('[name=amount]','7500,37');await save();
+ await view('settings');await click('[data-act="balance"]');
+ const handle=await page.locator('#sheet .handle').boundingBox();
+ const x=handle.x+handle.width/2,y=handle.y+handle.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+78,{steps:6});await page.mouse.up();
+ await page.locator('#sheet').waitFor({state:'hidden'});
+ await click('[data-act="balance"]');await edit('[name=amount]','7500,37');await save();
  await click('[data-tab="Wallet"]');await expectText('.vbalance','7,500.37 EUR');
  await view('cards');await view('freeze');await expectText('.vholder + div','Unfreeze card');
  await view('cardCode');await expectText('.notice','0000');await click('.notice button');

@@ -9,7 +9,9 @@ function optionsDialog(title,body,items=[]){
 function extraSettings(){
  const people=(wallet.recipients||[]).map(r=>row(r.name,r.kind,'›','recipients/'+r.id)).join('');
  const actions=(wallet.plans||[]).map(r=>row(r.name,r.kind+' · '+r.date,money(r.amount),'plans/'+r.id)).join('');
- return '<div class="sectionhead"><h2>Accounts & card</h2></div>'+row('Account label',wallet.referenceLabel||'Main account','›','reference')+row('Card label',wallet.cardLabel||wallet.name,'›','label')+row('Card status',wallet.frozen?'Frozen':'Active','›','freeze')+['AED','USD'].map(u=>row(u+' balance','Local sample balance',number(unitCash(u)),'unitBalance/'+u)).join('')+((wallet.hiddenPromos||[]).length?control('restore','Restore dismissed Home tiles','smallBtn'):'')+'<div class="sectionhead"><h2>Recipients</h2>'+btn('Add recipient','recipients/new','smallBtn')+'</div>'+people+'<div class="sectionhead"><h2>Payment plans</h2>'+btn('Add plan','plans/new','smallBtn')+'</div>'+actions;
+ const restore=(wallet.hiddenPromos||[]).length?control('restore','Restore dismissed Home tiles','smallBtn'):'';
+ return restore+settingsGroup('Recipients',people,btn('Add recipient','recipients/new','smallBtn'))
+  +settingsGroup('Payment plans',actions,btn('Add plan','plans/new','smallBtn'));
 }
 function extraFields(action,id,r){
  const unit=id||'EUR';
